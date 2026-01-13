@@ -31,17 +31,16 @@ model User {
   bookings Booking[] @relation("UserBookings")
   reviews  Review[]  @relation("UserReviews")
 
-  // Vendor Relations
-  services     Service[]      @relation("VendorServices")
-  inventory    Inventory[]
-  Availability Availability[]
+  // Vendor Relations (Services offered by this user if they are a vendor)
+  services  Service[]   @relation("VendorServices")
+  inventory Inventory[]
 
   // Chat & Notifications
   sentMessages  Message[]
   notifications Notification[]
   feedbacks     Feedback[]
   documents     Document[]
-  Promotion     Promotion[]
+  Availability  Availability[]
 }
 
 model UserProfile {
@@ -114,9 +113,9 @@ model Booking {
   serviceId Int
   service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
-  booking_date DateTime
-  booking_time String
-  status       String   @default("pending")
+  booking_date DateTime // Can store just date part or full datetime
+  booking_time String // "14:30:00"
+  status       String   @default("pending") // pending, confirmed, completed, cancelled
   notes        String?
 
   createdAt DateTime @default(now())
@@ -125,6 +124,11 @@ model Booking {
   payment      Payment?
   review       Review?
   conversation Conversation?
+  
+  @@index([userId])
+  @@index([serviceId])
+  @@index([status])
+  @@index([booking_date])
 }
 
 model Payment {
@@ -133,11 +137,12 @@ model Payment {
   booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   amount        Decimal
-  status        String  @default("pending")
+  status        String  @default("pending") // pending, paid, failed
   method        String
   transactionId String?
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Inventory {
@@ -193,15 +198,18 @@ model Review {
   userId Int
   user   User @relation("UserReviews", fields: [userId], references: [id], onDelete: Cascade)
 
-  rating  Int
-  comment String?
+  rating    Int
+  comment   String?
+  reply     String? // Vendor Reply
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
 
   createdAt DateTime @default(now())
 }
-
-// ==============================
-// 4. PROMOTIONS, NOTIFICATIONS, FEEDBACK
-// ==============================
 
 model Promotion {
   id          Int      @id @default(autoincrement())
@@ -217,14 +225,17 @@ model Promotion {
 }
 
 model Notification {
-  id     Int  @id @default(autoincrement())
-  userId Int
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
   title     String
   message   String
   is_read   Boolean  @default(false)
+  
   createdAt DateTime @default(now())
+  
+  @@index([userId])
 }
 
 model Feedback {

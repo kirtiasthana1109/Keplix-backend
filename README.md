@@ -1,112 +1,127 @@
-# Keplix Backend (Node.js)
+# Keplix Backend
+//
+The robust Node.js backend for the Keplix Service Marketplace application. This system manages authentication, user/vendor workflows, bookings, services, and payments using a strict **User vs. Vendor** architecture.
 
-This is the backend server for Keplix, built with Node.js, Express, and Prisma. It handles authentication, service management, bookings, interactions, and more for both Users and Vendors.
+##  Tech Stack
 
-## Features
+*   **Runtime:** Node.js
+*   **Framework:** Express.js
+*   **Database:** SQLite (Development) / PostgreSQL (Production ready)
+*   **ORM:** Prisma
+*   **Validation:** Zod
+*   **Authentication:** JWT (JSON Web Tokens)
+*   **File Uploads:** Multer
 
-- **Authentication**: User and Vendor authentication using JWT and Firebase.
-- **Role-Based Access**: Distinct routes and logic for Users and Vendors.
-- **Service Management**: CRUD operations for services offered by vendors.
-- **Booking System**: Comprehensive booking flow (create, update, cancel).
-- **Inventory & Availability**: Manage stock and time slots.
-- **Real-time**: Socket.io integration for real-time features.
-- **File Uploads**: Media handling using Multer.
-- **Database**: ORM using Prisma (SQLite for development).
+---
 
-## Tech Stack
+##  Project Structure
 
-- **Runtime**: Node.js
-- **Framework**: Express.js
-- **Database**: SQLite (via Prisma ORM)
-- **Authentication**: JWT, Firebase Admin
-- **Real-time**: Socket.io
-- **File Handling**: Multer
+The project follows a strict domain-driven separation between **User** (Customer) and **Vendor** (Service Provider) logic.
 
-## Prerequisites
-
-- Node.js (v16 or higher recommended)
-- npm or yarn
-
-## Installation
-
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/Ashu19025/Keplix-backend.git
-    cd Keplix-backend
-    ```
-
-2.  **Install dependencies:**
-    ```bash
-    npm install
-    ```
-
-3.  **Setup Environment Variables:**
-    Create a `.env` file in the root directory. You can use the example below as a template:
-
-    ```env
-    PORT=5000
-    DATABASE_URL="file:./dev.db"
-    JWT_SECRET="your_super_secret_key"
-    # Add other necessary variables (e.g., Firebase config)
-    ```
-
-4.  **Setup Service Account:**
-    Place your Google Cloud/Firebase service account JSON file in the root directory and name it `serviceAccountKey.json`.
-    *Note: This file is git-ignored for security.*
-
-5.  **Initialize Database:**
-    ```bash
-    npm run prisma:generate
-    npm run prisma:push
-    ```
-
-## Scripts
-
--   `npm run dev`: Starts the server in development mode with Nodemon.
--   `npm start`: Starts the server in production mode.
--   `npm run prisma:studio`: Opens Prisma Studio to view and edit database records.
--   `npm run prisma:generate`: Generates the Prisma Client.
--   `npm run prisma:push`: Pushes the schema state to the database.
-
-## Project Structure
-
-```
+```text
 keplix-backend/
-├── controllers/        # Request handlers (Business Logic)
-│   ├── user/           # User-specific controllers
-│   ├── vendor/         # Vendor-specific controllers
-│   └── ...             # Shared controllers
-├── middleware/         # Express middleware (Auth, Uploads)
-├── prisma/             # Database schema and SQLite file
-├── routes/             # API Route definitions
-│   ├── user/           # User-specific routes
-│   ├── vendor/         # Vendor-specific routes
-│   └── ...             # Shared routes
-├── media/              # Uploaded static files
-├── server.js           # Entry point
-└── ...
+ controllers/          # Business logic
+    user/             # Customer-specific logic (Bookings, Reviews, etc.)
+    vendor/           # Vendor-specific logic (Inventory, Services, etc.)
+    authController.js # Shared Authentication
+ middleware/           # Request processing
+    authMiddleware.js # JWT verification
+    roleMiddleware.js # Vendor/Admin role checks
+    validateRequest.js# Zod schema validation
+    ...
+ prisma/               # Database
+    schema.prisma     # Data models
+    dev.db            # SQLite database file
+ routes/               # API Endpoints
+    user/             # Routes for customers
+    vendor/           # Routes for service providers
+    auth.js           # Auth routes
+ validators/           # Zod Schemas
+    user/             # Validation for user inputs
+    vendor/           # Validation for vendor inputs
+ server.js             # Entry point
 ```
 
-## API Endpoints Overview
+---
 
-The API is organized into several sections:
+##  Getting Started
 
--   **Auth**: `/api/auth`
--   **User**:
-    -   Services: `/api/user/services`
-    -   Bookings: `/api/user/bookings`
-    -   Reviews: `/api/reviews`
-    -   Feedback: `/api/feedback`
--   **Vendor**:
-    -   Services: `/api/vendor/services`
-    -   Bookings: `/api/vendor/bookings`
-    -   Inventory: `/api/inventory`
-    -   Availability: `/api/availability`
-    -   Documents: `/api/documents`
-    -   Promotions: `/api/promotions`
--   **Shared**:
-    -   Interactions: `/api/interactions`
-    -   Notifications: `/api/notifications`
-    -   Payments: `/api/payments`
+### 1. Prerequisites
+*   Node.js (v18+)
+*   npm
 
-*(Note: Check `server.js` and route files for the exact path configurations)*
+### 2. Installation
+
+Clone the repository and install dependencies:
+
+```bash
+cd keplix-backend
+npm install
+```
+
+### 3. Database Setup
+
+Initialize the database schema and generate the Prisma Client:
+
+```bash
+# Push schema to the database
+npx prisma db push
+
+# (Optional) Seed the database with test data
+node prisma/seed.js
+```
+
+### 4. Running the Server
+
+**Development Mode** (with auto-restart):
+```bash
+npm run dev
+```
+
+The server will start at: `http://localhost:8000`
+
+---
+
+##  Key API Endpoints
+
+### Authentication
+*   `POST /accounts/auth/signup/` - Register a new user or vendor.
+*   `POST /accounts/auth/login/` - Login and receive JWT.
+*   `POST /accounts/auth/send-phone-otp/` - Mobile verification.
+
+### Vendor API (`/interactions/api/vendor/...` & `/service_api/vendor/...`)
+*   `GET /service_api/vendor/services` - List my services.
+*   `POST /service_api/vendor/services/create` - Add a new service.
+*   `GET /interactions/api/vendor/bookings` - View incoming booking requests.
+*   `PATCH /interactions/api/vendor/bookings/:id/status` - Accept/Reject bookings.
+*   `GET /interactions/api/vendor/inventory` - Manage stock.
+
+### User API (`/interactions/api/user/...` & `/service_api/user/...`)
+*   `GET /service_api/user/services` - Browse all available services.
+*   `POST /interactions/api/user/bookings/create` - Book a service.
+*   `GET /interactions/api/user/bookings` - View my booking history.
+*   `POST /interactions/api/user/reviews/create` - Leave a review.
+
+---
+
+##  Database Management (Prisma)
+
+*   **View Data GUI:**
+    ```bash
+    npm run prisma:studio
+    ```
+    (Runs on port 5556)
+
+*   **Update Schema:**
+    If you modify `prisma/schema.prisma`:
+    ```bash
+    npx prisma db push
+    ```
+
+---
+
+##  Security Features
+*   **Role-Based Access Control:** Middleware ensures Vendors cannot access User routes and vice-versa where appropriate.
+*   **Input Validation:** All incoming data is sanitized and validated using Zod schemas.
+*   **Secure Headers:** Production-ready middleware stack.
+*   **Request Logging:** Console logging for monitoring traffic status and latency.
